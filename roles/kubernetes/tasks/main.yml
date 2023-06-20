@@ -18,3 +18,8 @@
   ansible.builtin.shell: |
     # get and install https://github.com/danielb42/kubeswitch/releases/latest/download/kubeswitch_linux_amd64.tar.gz
     wget -qO- https://github.com/danielb42/kubeswitch/releases/latest/download/kubeswitch_linux_amd64.tar.gz | tar xvz -C /usr/local/bin
+- name: Install helm 
+  become: false
+  ansible.builtin.shell: |
+    curl https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+  

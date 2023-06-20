@@ -1,0 +1,7 @@
+- name: "Generate ssh key"
+  become: false
+  ansible.builtin.shell: |
+    # check if ssh key exists ~/.ssh/id_ed25519
+    if [ ! -f ~/.ssh/id_ed25519 ]; then
+      ssh-keygen -o -a 100 -t ed25519 -f ~/.ssh/id_ed25519 -C "${HOSTNAME}"
+    fi
