@@ -1,0 +1,14 @@
+---
+- name: Setup system
+  hosts: localhost
+  connection: local
+  become: yes
+  become_method: sudo
+  roles:
+    - role: generic
+    - role: docker
+    - role: kubernetes
+
+
+
+    
