@@ -72,3 +72,11 @@ update_devinfra_repos(){
       popd
   done
 }
+
+# write waypoints
+waypoints(){
+  rm -f ~/repos/.waypoints
+  python3 ~/repos/github.com/Breee/system-setup/scripts/waypoints.py
+}
+
+waypoints
