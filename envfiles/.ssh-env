@@ -1,0 +1,3 @@
+echo "Adding SSH keys .. "
+eval $(ssh-agent)
+ssh-add

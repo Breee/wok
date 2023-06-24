@@ -38,4 +38,9 @@
   apt:
     name: gocryptfs
     state: present
-  
+- name: install saml2aws 
+  ansible.builtin.shell: |
+    CURRENT_VERSION=$(curl -Ls https://api.github.com/repos/Versent/saml2aws/releases/latest  | jq -r .tag_name | cut -d'v' -f2 | cut -d'"' -f1)
+    wget -c "https://github.com/Versent/saml2aws/releases/download/v${CURRENT_VERSION}/saml2aws_${CURRENT_VERSION}_linux_amd64.tar.gz" -O - | tar -xzv -C /usr/local/bin
+    chmod u+x /usr/local/bin/saml2aws
+    saml2aws --version
