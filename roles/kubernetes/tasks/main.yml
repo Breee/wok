@@ -22,4 +22,9 @@
   become: false
   ansible.builtin.shell: |
     curl https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
-  
+- name: Install clusterctl
+  ansible.builtin.shell: |
+    CLUSTERCTL_VERSION=v1.4.3
+    curl --location --output /usr/local/bin/clusterctl https://github.com/kubernetes-sigs/cluster-api/releases/download/${CLUSTERCTL_VERSION}/clusterctl-linux-amd64 
+    chmod +x /usr/local/bin/clusterctl 
+    clusterctl version 

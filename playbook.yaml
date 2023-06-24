@@ -6,7 +6,9 @@
   become_method: sudo
   roles:
     - role: generic
-    #- role: docker
-    #- role: kubernetes
-    #- role: ssh
-    #- role: go
+    - role: docker
+    - role: kubernetes
+    - role: ssh
+    - role: go
+    - role: vscode
+    - role: aliases
