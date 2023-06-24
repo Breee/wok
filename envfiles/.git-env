@@ -75,8 +75,10 @@ update_devinfra_repos(){
 
 # write waypoints
 waypoints(){
+  echo "Writing waypoints to ~/repos/.waypoints"
   rm -f ~/repos/.waypoints
   python3 ~/repos/github.com/Breee/system-setup/scripts/waypoints.py
 }
 
 waypoints
+source ~/repos/.waypoints

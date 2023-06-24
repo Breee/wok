@@ -48,7 +48,7 @@ if __name__ == '__main__':
         git_server, path_to_repo = repo.split("/")[0], "/".join(repo.split("/")[1:])
         # We will now create an bash alias for each repository, so we can easily navigate to them. e.g.: wp-gitlab-com-corewire-k8s-deployments-forward-auth-recycle -> pushd ~/repos/gitlab.com/corewire/k8s/deployments/forward-auth-recycle
         alias_name = generate_alias_name(git_server, path_to_repo)
-        alias = f'alias {alias_name}="pushd ~/repos/{repo_full_path}"'
+        alias = f'alias {alias_name}="pushd {repo_full_path}"'
         aliases.append(alias)
         #print(alias)
     with open(os.path.expanduser("~/repos/.waypoints"), "w") as f:
