@@ -67,7 +67,7 @@ function sshagent_init {
 
 alias sagent="sshagent_init"
 
-# If terminal is opened in a git repo, execute sagent
+# If terminal is opened in a git repo, execute sagent to start ssh-agent
 if [ -d .git ]; then
     sagent
 fi
