@@ -11,4 +11,4 @@
     - role: ssh
     - role: go
     - role: vscode
-    - role: aliases
+    #- role: aliases
