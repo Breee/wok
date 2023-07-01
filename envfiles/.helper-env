@@ -39,3 +39,5 @@ alias whitespace="sed 's/ /·/g;s/\t/￫/g;s/\r/§/g;s/$/¶/g'"
 alias ll='ls -alF'
 alias la='ls -A'
 alias l='ls -CF'
+
+alias dc='docker compose'
