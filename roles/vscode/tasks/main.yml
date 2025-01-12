@@ -1,3 +1,0 @@
-- name: Install ms-python.python
-  ansible.builtin.shell: |
-    code --install-extension ms-python.python
