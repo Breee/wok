@@ -4,6 +4,26 @@ kind: Preference
 aliases:
 - name: getn
   command: get
+  prependArgs:
+  - nodes
   options:
-   - name: output
-     default: json
+  - name: output
+    default: wide
+- name: brokenpods
+  command: get
+  prependArgs:
+  - pods
+  - --all-namespaces
+  - --field-selector=status.phase!=Running,status.phase!=Succeeded
+- name: pendingpods
+  command: get
+  prependArgs:
+  - pods
+  - --all-namespaces
+  - --field-selector=status.phase=Pending
+- name: failedpods
+  command: get
+  prependArgs:
+  - pods
+  - --all-namespaces
+  - --field-selector=status.phase=Failed

@@ -1,0 +1,17 @@
+apiVersion: config.wachter.sh/v1alpha1
+kind: Shell
+metadata:
+  name: bash
+spec:
+  prompt: starship
+  starshipConfig: starship.toml
+  sofkaConfig: sofka/config.toml
+  fzf: true
+  zoxide: true
+  tryDirectory: ~/src/tries
+  reposDirectory: ~/repos
+  kubernetes:
+    kubeconfigDirectory: ~/.kube
+    kuberc: ../kuberc
+    editor: nano
+    completion: true

@@ -1,0 +1,10 @@
+apiVersion: config.wachter.sh/v1alpha1
+kind: APTPackages
+metadata:
+  name: system
+spec:
+  packages:
+    - nano
+    - tree
+    - vim
+    - nftables

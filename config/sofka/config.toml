@@ -1,0 +1,79 @@
+# Navigation and troubleshooting only; no context is selected automatically.
+remember_sort = false
+
+[[workspaces]]
+key = "ctrl-w"
+name = "Troubleshooting"
+
+[[workspaces.views]]
+name = "Non-running pods"
+resource = "pods"
+namespace = "all"
+filter = "status!=Running status!=Succeeded"
+sort = "RESTARTS:desc"
+
+[[workspaces.views]]
+name = "Pending pods"
+resource = "pods"
+namespace = "all"
+filter = "status=Pending"
+
+[[workspaces.views]]
+name = "Recent events"
+resource = "events"
+namespace = "all"
+sort = "AGE:desc"
+
+[[workspaces.views]]
+name = "Deployments"
+resource = "deployments"
+namespace = "all"
+
+[[workspaces.views]]
+name = "Nodes"
+resource = "nodes"
+
+[[bookmarks]]
+name = "CrashLoopBackOff"
+resource = "pods"
+namespace = "all"
+filter = "status=CrashLoopBackOff"
+sort = "RESTARTS:desc"
+
+[[bookmarks]]
+name = "Image errors"
+resource = "pods"
+namespace = "all"
+filter = "status~Image|BackOff"
+layout = "images"
+sort = "RESTARTS:desc"
+
+[[bookmarks]]
+name = "Failed pods"
+resource = "pods"
+namespace = "all"
+filter = "status=Failed"
+
+[[bookmarks]]
+name = "Pending pods"
+resource = "pods"
+namespace = "all"
+filter = "status=Pending"
+
+[[bookmarks]]
+name = "Pod images"
+resource = "pods"
+namespace = "all"
+layout = "images"
+
+[views."v1/pods:images"]
+replace = true
+columns = [
+  { name = "NAME", builtin = "NAME" },
+  { name = "READY", builtin = "READY" },
+  { name = "STATUS", builtin = "STATUS" },
+  { name = "RESTARTS", builtin = "RESTARTS" },
+  { name = "IMAGE", path = "/spec/containers/0/image" },
+  { name = "TAG", path = "/spec/containers/0/image", format = "image-tag" },
+  { name = "AGE", builtin = "AGE" },
+]

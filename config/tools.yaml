@@ -1,0 +1,112 @@
+apiVersion: config.wachter.sh/v1alpha1
+kind: Tools
+metadata:
+  name: workstation
+spec:
+  scope: system
+  cron:
+    enabled: true
+    upgrade: "30 0 * * *"
+  hooks:
+    docker:
+      afterInstall:
+        - apt-get update
+        - apt-get install -y nftables
+        - groupadd --system --force docker
+        - ln -sfn /usr/local/etc/systemd/system/docker.service /etc/systemd/system/docker.service
+        - ln -sfn /usr/local/etc/systemd/system/docker.socket /etc/systemd/system/docker.socket
+        - systemctl daemon-reload
+        - systemctl enable --now docker.socket
+        - 'usermod -aG docker "${SUDO_USER:?run wok as a normal user}"'
+    uidmap:
+      afterInstall:
+        - chmod u+s /usr/local/bin/newuidmap /usr/local/bin/newgidmap
+  items:
+    - age
+    - agentsync
+    - argocd
+    - asciinema
+    - bat
+    - buildkit
+    - buildx
+    - chainsaw
+    - claude
+    - clusterctl
+    - codegraph
+    - copilot
+    - cosign
+    - crane
+    - crictl
+    - crossplane
+    - delta
+    - diffoci
+    - dive
+    - docker
+    - docker-mcp
+    - dyff
+    - eza
+    - fd
+    - flarectl
+    - fuse-overlayfs
+    - fzf
+    - gcx
+    - gh
+    - ghostty
+    - glab
+    - glow
+    - go
+    - gocryptfs
+    - gum
+    - hcloud
+    - helm
+    - hugo
+    - jf
+    - jq
+    - jwt
+    - kanban
+    - kargo
+    - kind
+    - kompose
+    - krew
+    - kube-bench
+    - kube-score
+    - kubeconform
+    - kubectl
+    - kubectx
+    - kubernetes-mcp-server
+    - kubeswitch
+    - kustomize
+    - lite
+    - mise
+    - nerdctl
+    - netavark
+    - openbao
+    - opencode
+    - opentofu
+    - oras
+    - packer
+    - passage
+    - pnpm
+    - podman
+    - popeye
+    - powerline-go
+    - qsv
+    - ripgrep
+    - rtk
+    - ruff
+    - runc
+    - rust
+    - shellcheck
+    - skopeo
+    - sofka
+    - starship
+    - sysbox
+    - terraform
+    - tilt
+    - trivy
+    - uv
+    - vault
+    - vcluster
+    - yq
+    - zoxide
+    - uidmap

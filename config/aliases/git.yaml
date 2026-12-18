@@ -1,0 +1,11 @@
+apiVersion: config.wachter.sh/v1alpha1
+kind: Aliases
+metadata:
+  name: git
+spec:
+  gc: git commit -m
+  gs: git status
+  ga: git add
+  gp: git push
+  gg: "git log --graph --abbrev-commit --decorate --format=format:'%C(bold blue)%h%C(reset) - %C(bold green)(%ar)%C(reset) %C(white)%s%C(reset) %C(dim white)- %an%C(reset)%C(bold yellow)%d%C(reset)' --all"
+  gd: git fetch && git diff ...origin

@@ -1,0 +1,48 @@
+# WOK Starship prompt. Edit this file to customize it.
+"$schema" = 'https://starship.rs/config-schema.json'
+
+# Explicit labels make the prompt readable without knowing module symbols.
+format = """
+$kubernetes\
+$git_branch\
+$git_status\
+$golang\
+$cmd_duration\
+$line_break\
+$character"""
+
+# https://starship.rs/config/#kubernetes
+[kubernetes]
+disabled = false
+format = '[☸️ $context(:$namespace) ]($style)'
+style = 'bold cyan'
+detect_env_vars = ['KUBECONFIG']
+detect_files = ['k8s.yaml', 'kubernetes.yaml']
+detect_folders = ['k8s', 'kubernetes', 'helm', 'charts']
+
+# Shorten long context/user names here without modifying kubeconfigs.
+[kubernetes.context_aliases]
+# 'arn:aws:eks:eu-west-1:123456789012:cluster/production' = 'prod'
+
+[kubernetes.user_aliases]
+# 'admin@production' = 'admin'
+
+[git_branch]
+format = '[🌿 git $branch ]($style)'
+style = 'magenta'
+
+[git_status]
+format = '([$all_status$ahead_behind ]($style))'
+style = 'red'
+
+[golang]
+format = '[🐹 go $version ]($style)'
+style = 'cyan'
+
+[cmd_duration]
+format = '[⏱️ took $duration ]($style)'
+style = 'yellow'
+
+[character]
+success_symbol = '[❯](bold green)'
+error_symbol = '[❯](bold red)'

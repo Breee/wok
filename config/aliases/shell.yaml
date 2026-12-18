@@ -1,0 +1,11 @@
+apiVersion: config.wachter.sh/v1alpha1
+kind: Aliases
+metadata:
+  name: shell
+spec:
+  k: kubectl
+  kevents: "kubectl get events --sort-by='.metadata.creationTimestamp'"
+  ks: kubeswitch
+  p: passage
+  ll: eza -lah --git
+  lt: eza --tree
