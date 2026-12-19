@@ -15,8 +15,8 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/Breee/system-setup/internal/config"
-	"github.com/Breee/system-setup/internal/ui"
+	"github.com/Breee/wok/internal/config"
+	"github.com/Breee/wok/internal/ui"
 )
 
 type State struct {

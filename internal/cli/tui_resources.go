@@ -9,8 +9,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/Breee/system-setup/internal/config"
-	"github.com/Breee/system-setup/internal/reconcile"
+	"github.com/Breee/wok/internal/config"
+	"github.com/Breee/wok/internal/reconcile"
 )
 
 func resourceHeaders(view string) []string {

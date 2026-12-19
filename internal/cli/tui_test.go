@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/Breee/system-setup/internal/config"
+	"github.com/Breee/wok/internal/config"
 	"github.com/charmbracelet/x/ansi"
 )
 

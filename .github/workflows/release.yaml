@@ -1,0 +1,115 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  schedule:
+    - cron: "0 8 * * 1"
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Version bump for a new release
+        type: choice
+        default: patch
+        options: [patch, minor, major]
+      prerelease:
+        description: Publish as a prerelease
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-go@v7.0.0
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
+      - run: make check
+      - run: make validate
+
+  release:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v7.0.0
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
+
+      - name: Select release version
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_REF_TYPE}" == tag ]]; then
+            version="${GITHUB_REF_NAME}"
+            [[ "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || {
+              echo "Tag must be a v-prefixed semantic version" >&2; exit 1;
+            }
+            [[ "$(git rev-parse HEAD)" == "$(git rev-parse origin/main)" ]] || {
+              echo "Release tag must point to origin/main" >&2; exit 1;
+            }
+          else
+            [[ "${GITHUB_REF}" == refs/heads/main ]] || {
+              echo "Scheduled and manual releases run only from main" >&2; exit 1;
+            }
+            changes=$(git diff --name-only "$(git describe --tags --abbrev=0 2>/dev/null || git hash-object -t tree /dev/null)" HEAD -- . ':!README.md' ':!.github' ':!img')
+            if [[ -z "$changes" ]]; then
+              echo "No release-worthy changes; skipping automatic release"
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            latest=$(gh release list --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName // "v0.0.0"')
+            IFS=. read -r major minor patch <<< "${latest#v}"
+            case "${{ inputs.bump || 'patch' }}" in
+              patch) patch=$((patch + 1)) ;;
+              minor) minor=$((minor + 1)); patch=0 ;;
+              major) major=$((major + 1)); minor=0; patch=0 ;;
+            esac
+            version="v${major}.${minor}.${patch}"
+            if [[ "${{ inputs.prerelease }}" == true ]]; then
+              next_rc=1
+              while gh release view "${version}-rc.${next_rc}" >/dev/null 2>&1; do
+                next_rc=$((next_rc + 1))
+              done
+              version="${version}-rc.${next_rc}"
+            fi
+            if gh release view "$version" >/dev/null 2>&1; then
+              echo "$version already exists; skipping automatic release"
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git tag -a "$version" -m "Release $version"
+            git push origin "$version"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "prerelease=${{ inputs.prerelease }}" >> "$GITHUB_OUTPUT"
+      - if: steps.release.outputs.skip != 'true'
+        run: |
+          for platform in linux-amd64 linux-arm64; do
+            bash scripts/package-release.sh "${{ steps.release.outputs.version }}" "$platform"
+          done
+      - if: steps.release.outputs.skip != 'true'
+        uses: softprops/action-gh-release@v3.0.0
+        with:
+          tag_name: ${{ steps.release.outputs.version }}
+          generate_release_notes: true
+          prerelease: ${{ contains(steps.release.outputs.version, '-') }}
+          files: |
+            dist/*.tar.gz
+            dist/SHA256SUMS

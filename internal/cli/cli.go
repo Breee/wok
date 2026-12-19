@@ -8,9 +8,9 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/Breee/system-setup/internal/config"
-	"github.com/Breee/system-setup/internal/reconcile"
-	"github.com/Breee/system-setup/internal/ui"
+	"github.com/Breee/wok/internal/config"
+	"github.com/Breee/wok/internal/reconcile"
+	"github.com/Breee/wok/internal/ui"
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 )

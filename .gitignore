@@ -1,2 +1,7 @@
 /setup
 /wok
+/dist/
+/config/vault.yaml
+/public/
+/resources/
+.hugo_build.lock

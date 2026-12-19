@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Breee/system-setup/internal/config"
+	"github.com/Breee/wok/internal/config"
 )
 
 func TestPoliciesPlanApplyAndRefuseReplacement(t *testing.T) {

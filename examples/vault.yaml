@@ -1,0 +1,13 @@
+# Rename to vault.yaml only after reviewing these paths and adding recipients.
+apiVersion: config.wachter.sh/v1alpha1
+kind: Vault
+metadata:
+  name: example
+spec:
+  encryptedDir: ~/.wok-vault-enc
+  mountDir: ~/.wok-vault
+  unlockOnShellInit: false
+  passage:
+    shellIntegration: true
+    recipients: {}
+    # yubikeyRecipients: [age1tagpq1...]

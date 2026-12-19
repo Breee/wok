@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Breee/system-setup/internal/config"
+	"github.com/Breee/wok/internal/config"
 )
 
 func TestSofkaConfigIsEditableFileReference(t *testing.T) {

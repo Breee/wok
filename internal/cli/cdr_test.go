@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/Breee/system-setup/internal/config"
+	"github.com/Breee/wok/internal/config"
 )
 
 func TestCDRClonesMissingRepositoryAndReusesExisting(t *testing.T) {

@@ -1,4 +1,4 @@
-module github.com/Breee/system-setup
+module github.com/Breee/wok
 
 go 1.26.0
 

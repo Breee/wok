@@ -14,20 +14,45 @@ hardware-protected secrets.
 The Go CLI reads independent YAML resources from `config/`: `Tools`,
 `APTPackages`, `Shell`, `Aliases`, and `Vault`, all at
 `config.wachter.sh/v1alpha1`. Application-specific
-configuration is not managed yet. The original scripts remain available but
-are not automatically loaded by the new shell integration.
+configuration is not managed yet.
+
+[Documentation](https://breee.github.io/docs/wok/) ·
+[Releases](https://github.com/Breee/wok/releases)
 
 ## Get started
 
-Requires Linux, Go 1.26 or newer, Uniget, and `crontab`. Build and inspect before
-applying:
+Requires Linux and, for tool reconciliation, Uniget and `crontab`. Download the
+archive for your architecture from the latest release and verify its checksum:
 
 ```bash
-go build -o wok .
-./wok validate
+version=v0.1.0
+arch=amd64  # or arm64
+curl -fLO "https://github.com/Breee/wok/releases/download/${version}/wok_${version}_linux_${arch}.tar.gz"
+curl -fLO "https://github.com/Breee/wok/releases/download/${version}/SHA256SUMS"
+grep "wok_${version}_linux_${arch}.tar.gz" SHA256SUMS | sha256sum -c -
+tar -xzf "wok_${version}_linux_${arch}.tar.gz"
+sudo install -m 0755 wok /usr/local/bin/wok
+```
+
+The archive also contains example configuration under `config/`. Copy it to a
+writable directory before customizing it. A Vault resource is optional: copy
+`examples/vault.yaml` to `config/vault.yaml`, review its paths, and add
+your own recipients. Never commit identities, passwords, or decrypted secrets.
+
+Alternatively, install a stable module version with Go 1.26 or newer:
+
+```bash
+go install github.com/Breee/wok@v0.1.0
+```
+
+Or build from this checkout:
+
+```bash
+make build
+./wok --config ./config validate
 sudo -v
-./wok plan
-./wok vault list
+./wok --config ./config plan
+./wok --config ./config vault list
 ```
 
 The bundled configuration uses **system** scope, matching `sudo uniget list
@@ -197,14 +222,10 @@ original URL; existing directories are entered without invoking Git. A failed
 clone leaves your current directory unchanged. Remove the setting and reload
 shell initialization to remove the function.
 
-The new shell integration does not load the legacy helper functions. Those
-currently include `clone_url` (Git);
-`get_k8s_config`, `get_corewire_k8s_config`, and
-`generate_k8s_ssh_config` (Kubernetes); `generate_aws_config` (AWS);
-`_update_ps1` (Powerline); and `cleanup_stale_mount`, `setup_gocryptfs`,
-`add_pass`, and `load_secrets_as_env` (secrets). The vault commands below
-replace only the mount status/unlock/lock lifecycle; the other workflows have
-not yet been migrated.
+The shell integration is generated entirely from the declared resources. It
+does not source legacy startup helpers or modify existing kubeconfig files.
+The vault commands below manage only the mount status/unlock/lock lifecycle;
+they do not automatically export environment secrets.
 
 ## Vault
 
@@ -317,64 +338,6 @@ Old copied ciphertext cannot be secured retroactively.
 The mount check verifies the filesystem type, not the encrypted source of a
 pre-existing gocryptfs mount; independently verify its source before use.
 
-## Architecture and development tooling
+## Development
 
-The [implementation plan](IMPLEMENTATION_PLAN.md) records the scope and safety
-boundaries. The [LikeC4 model](architecture/likec4/model.c4) has system and vault
-views. With your installed LikeC4 CLI, validate it using
-`likec4 validate architecture/likec4`.
-
-The workspace [MCP configuration](.vscode/mcp.json) wires the installed CodeGraph
-CLI into VS Code using stdio, scoped to this workspace with telemetry disabled.
-Approve/start the server in VS Code when prompted. No project index is created
-automatically; run `codegraph init` explicitly if you want to index this repo.
-
-## Legacy onboarding
-
-These historical instructions and scripts are retained for reference, not
-recommended setup. They predate the new CLI and include unsafe credential
-handling; use the relevant authentication CLI instead.
-
-1. WSL installation   https://learn.microsoft.com/en-us/windows/wsl/install
-1. Ubuntu 24 https://www.microsoft.com/store/productId/9NZ3KLHXDJP5?ocid=pdpshare  (or any other distro you like)
-   NOTE: this works the best if you set your username in WSL to your username in AD/Gitlab, e.g.  `mustermannm`
-1. VScode installation  https://apps.microsoft.com/store/detail/XP9KHM4BK9FZ7Q?ocid=pdpshare
-1. Vscode remote extension: https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.vscode-remote-extensionpack
-1. Windows Terminal installation https://www.microsoft.com/store/productId/9N0DX20HK701?ocid=pdpshare
-1. Start WSL in windows terminal
-1. In WSL: Uniget installation:  https://docs.uniget.dev/installation/
-1. Tools we need:
-   ```bash
-   sudo apt update
-   sudo apt install tree git vim nano python3
-   sudo uniget update
-   sudo uniget install jq yq kubectl helm glab docker nerdctl buildx kubeswitch gocryptfs passage jf regclient dive
-   ```
-1. Generate a Personal Access Token (PAT) for Gitlab: https://gitlab.haufedev.systems/-/user_settings/personal_access_tokens
-   - Name: `onboarding`
-   - Scopes: `api`, `read_user`, `read_repository`, `write_repository`
-   - Expiration: `never`
-   - Create token
-1. In your WSL, export the token as environment variable:
-   ```bash
-   export GITLAB_HOST=https://gitlab.haufedev.systems
-   export GITLAB_TOKEN=<your token>
-   ```
-1. Fork this repository to your personal namespace as private repository. e.g. `MustermannM/onboarding`
-1. Clone the repository:
-   ```bash
-   GITLAB_USER=<Your Gitlab Username>
-   mkdir -p ~/repos/gitlab.haufedev.systems/${GITLAB_USER}
-   git clone https://${GITLAB_USER}:${GITLAB_TOKEN}@gitlab.haufedev.systems/${GITLAB_USER}/onboarding.git ~/repos/gitlab.haufedev.systems/${GITLAB_USER}/onboarding
-   ```
-1. Change into the directory:
-   ```
-   cd ~/repos/gitlab.haufedev.systems/${GITLAB_USER}/onboarding
-   ```
-1. Start the onboarding script:
-   ```bash
-   source onboarding.sh
-   ```
-
-
-
+See [development, releases, and security](DEVELOPMENT.md).
