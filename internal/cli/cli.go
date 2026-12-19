@@ -35,12 +35,6 @@ func New() *cobra.Command {
 		return cmd.Help()
 	}
 	root.Args = cobra.NoArgs
-	root.AddCommand(&cobra.Command{
-		Use: "tui", Short: "Open the workstation resource TUI", Args: cobra.NoArgs,
-		RunE: func(cmd *cobra.Command, args []string) error {
-			return runTUI(cmd, settings.GetString("config"), "overview", load)
-		},
-	})
 	root.AddCommand(editCommand(func() string { return settings.GetString("config") }))
 	root.AddCommand(&cobra.Command{
 		Use: "status", Short: "Show workstation configuration and vault status", Args: cobra.NoArgs,

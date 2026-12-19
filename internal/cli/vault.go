@@ -150,7 +150,7 @@ func vaultCommand(load func() (*config.Config, error), configDir ...func() strin
 	}
 	policy, identity, secret := vaultPolicyCommand(load), vaultIdentityCommand(load), vaultSecretCommand(load)
 	policy.Hidden, identity.Hidden, secret.Hidden = true, true, true
-	root.AddCommand(policy, vaultPassageCommand(load), vaultTUICommand(load, configDir...), vaultDoctorCommand(load), identity, secret, vaultListCommand(load), vaultHardwareInsertCommand(load), vaultYubiKeyCommand(load, configDir...))
+	root.AddCommand(policy, vaultPassageCommand(load), vaultDoctorCommand(load), identity, secret, vaultListCommand(load), vaultHardwareInsertCommand(load), vaultYubiKeyCommand(load, configDir...))
 	return root
 }
 

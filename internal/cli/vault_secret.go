@@ -192,7 +192,7 @@ func RecipientProtection(recipients []string) string {
 	return protection
 }
 
-// recipientProtection keeps the existing shared TUI call site compatible.
+// recipientProtection verifies declared recipients against available identities.
 func recipientProtection(recipients []string) string {
 	return RecipientProtection(recipients)
 }

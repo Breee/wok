@@ -118,7 +118,7 @@ func Inventory(ctx context.Context, scope string) (map[string]string, error) {
 	cmd.Stderr = &stderr
 	output, err := cmd.Output()
 	if err != nil {
-		return nil, fmt.Errorf("list %s Uniget tools: %w: %s (for system scope, run sudo -v or press S in WOK)", scope, err, strings.TrimSpace(stderr.String()))
+		return nil, fmt.Errorf("list %s Uniget tools: %w: %s (for system scope, run sudo -v)", scope, err, strings.TrimSpace(stderr.String()))
 	}
 	var list []struct {
 		Name    string `json:"name"`

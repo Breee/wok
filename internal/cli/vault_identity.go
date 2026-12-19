@@ -168,7 +168,7 @@ func validateYubiKeyIdentity(data []byte) error {
 	return nil
 }
 
-// RecipientKind provides syntactic recipient classification for vault setup and TUI details.
+// RecipientKind provides syntactic recipient classification for vault setup and diagnostics.
 // It deliberately does not claim that a tagpq recipient belongs to a YubiKey.
 func RecipientKind(recipient string) string {
 	switch {
@@ -186,7 +186,7 @@ func RecipientKind(recipient string) string {
 }
 
 // VerifiedRecipientProtection requires an association recorded only after the
-// challenge in registerYubiKeyIdentity succeeds. This is safe to call from setup and TUI code.
+// challenge in registerYubiKeyIdentity succeeds. This is safe to call from setup code.
 func VerifiedRecipientProtection(recipients []string, identityPath string) (string, error) {
 	if len(recipients) == 0 {
 		return "", fmt.Errorf("no recipients declared")

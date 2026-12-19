@@ -16,57 +16,6 @@ import (
 	"github.com/spf13/cobra"
 )
 
-type terminalAction struct {
-	ctx         context.Context
-	cmd         *exec.Cmd
-	in          io.Reader
-	out, stderr io.Writer
-}
-
-func (a *terminalAction) SetStdin(in io.Reader)   { a.in = in; a.cmd.Stdin = in }
-func (a *terminalAction) SetStdout(out io.Writer) { a.out = out; a.cmd.Stdout = out }
-func (a *terminalAction) SetStderr(out io.Writer) { a.stderr = out; a.cmd.Stderr = out }
-func (a *terminalAction) Run() error {
-	fmt.Fprint(a.out, "\x1b[?1049h\x1b[2J\x1b[H")
-	defer fmt.Fprint(a.out, "\x1b[2J\x1b[H\x1b[?1049l")
-	var diagnostic limitedDiagnostic
-	a.cmd.Stderr = io.MultiWriter(a.stderr, &diagnostic)
-	err := a.cmd.Run()
-	if err != nil {
-		fmt.Fprintln(a.stderr, "Action failed:", err)
-	}
-	fmt.Fprint(a.out, "\nPress Enter to return (the action display will be cleared).")
-	ctx := a.ctx
-	if ctx == nil {
-		ctx = context.Background()
-	}
-	read := make(chan error, 1)
-	go func() {
-		_, readErr := bufio.NewReader(a.in).ReadString('\n')
-		read <- readErr
-	}()
-	var readErr error
-	select {
-	case <-ctx.Done():
-		return ctx.Err()
-	case readErr = <-read:
-	}
-	if err != nil {
-		return fmt.Errorf("%w: %s", err, strings.TrimSpace(safeText(diagnostic.String())))
-	}
-	return readErr
-}
-
-type limitedDiagnostic struct{ bytes.Buffer }
-
-func (b *limitedDiagnostic) Write(data []byte) (int, error) {
-	count := len(data)
-	if available := 4096 - b.Len(); available > 0 {
-		b.Buffer.Write(data[:min(available, count)])
-	}
-	return count, nil
-}
-
 func editCommand(dir func() string) *cobra.Command {
 	return &cobra.Command{
 		Use: "edit FILE", Short: "Edit a YAML resource, validate, and explicitly save without applying", Args: cobra.ExactArgs(1),
