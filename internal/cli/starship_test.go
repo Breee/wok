@@ -21,8 +21,8 @@ func TestStarshipConfigIsEditableFileReference(t *testing.T) {
 		t.Fatal(err)
 	}
 	cfg := &config.Config{
-		Sources: map[string]string{"Shell": filepath.Join(configDir, "shell.yaml")},
-		Shell:   &config.Shell{StarshipConfig: "prompt ' literal.toml"},
+		Sources: map[string]string{"Prompt": filepath.Join(configDir, "prompt.yaml")},
+		Prompt:  &config.Prompt{Type: "starship", Config: "prompt ' literal.toml"},
 	}
 	script := ShellInit(cfg) + "\nprintf '%s\\n' \"$STARSHIP_CONFIG\"\n" + ShellInit(&config.Config{})
 	output, err := exec.Command("bash", "--noprofile", "--norc", "-c", script).CombinedOutput()
@@ -33,7 +33,7 @@ func TestStarshipConfigIsEditableFileReference(t *testing.T) {
 
 func TestMissingStarshipConfigWarnsAndLeavesPromptUsable(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "missing.toml")
-	script := ShellInit(&config.Config{Shell: &config.Shell{StarshipConfig: path}})
+	script := ShellInit(&config.Config{Prompt: &config.Prompt{Config: path}})
 	output, err := exec.Command("bash", "--noprofile", "--norc", "-c", script).CombinedOutput()
 	if err != nil || !strings.Contains(string(output), "Starship config not found: "+path) {
 		t.Fatalf("missing Starship config: %v: %s", err, output)

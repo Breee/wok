@@ -61,21 +61,23 @@ func validateInstallHooks(kind string, declared map[string]bool, hooks map[strin
 }
 
 type Shell struct {
-	Prompt         string           `yaml:"prompt"`
-	StarshipConfig string           `yaml:"starshipConfig"`
-	SofkaConfig    string           `yaml:"sofkaConfig"`
-	Fzf            bool             `yaml:"fzf"`
-	Zoxide         bool             `yaml:"zoxide"`
-	TryDirectory   string           `yaml:"tryDirectory"`
-	ReposDirectory string           `yaml:"reposDirectory"`
-	Kubernetes     *KubernetesShell `yaml:"kubernetes"`
+	Fzf            bool   `yaml:"fzf"`
+	Zoxide         bool   `yaml:"zoxide"`
+	TryDirectory   string `yaml:"tryDirectory"`
+	ReposDirectory string `yaml:"reposDirectory"`
 }
 
-type KubernetesShell struct {
+type Prompt struct {
+	Type   string `yaml:"type"`
+	Config string `yaml:"config"`
+}
+
+type Kubernetes struct {
 	KubeconfigDirectory string `yaml:"kubeconfigDirectory"`
 	Kuberc              string `yaml:"kuberc"`
 	Editor              string `yaml:"editor"`
 	Completion          bool   `yaml:"completion"`
+	SofkaConfig         string `yaml:"sofkaConfig"`
 }
 
 type Vault struct {
@@ -102,6 +104,8 @@ type Config struct {
 	Tools        *Tools
 	APTPackages  *APTPackages
 	Shell        *Shell
+	Prompt       *Prompt
+	Kubernetes   *Kubernetes
 	Vault        *Vault
 	Aliases      map[string]string
 	Sources      map[string]string
@@ -190,35 +194,34 @@ func Load(dir string) (*Config, error) {
 			return nil, err
 		}
 	}
-	if cfg.Shell != nil && cfg.Shell.Prompt != "" && cfg.Shell.Prompt != "starship" {
-		return nil, fmt.Errorf("unsupported shell prompt %q", cfg.Shell.Prompt)
+	if cfg.Prompt != nil && cfg.Prompt.Type != "" && cfg.Prompt.Type != "starship" {
+		return nil, fmt.Errorf("unsupported prompt type %q", cfg.Prompt.Type)
 	}
-	if cfg.Shell != nil && cfg.Shell.StarshipConfig != "" {
-		if strings.ContainsRune(cfg.Shell.StarshipConfig, '\x00') {
-			return nil, fmt.Errorf("shell starshipConfig contains a NUL byte")
+	configPaths := map[string]string{}
+	if cfg.Prompt != nil {
+		configPaths["Prompt"] = cfg.Prompt.Config
+	}
+	if cfg.Kubernetes != nil {
+		configPaths["Kubernetes"] = cfg.Kubernetes.SofkaConfig
+	}
+	for kind, path := range configPaths {
+		if strings.ContainsRune(path, '\x00') {
+			return nil, fmt.Errorf("%s config path contains a NUL byte", kind)
 		}
-		if strings.HasPrefix(cfg.Shell.StarshipConfig, "~") {
-			path, err := ExpandHome(cfg.Shell.StarshipConfig)
+		if strings.HasPrefix(path, "~") {
+			expanded, err := ExpandHome(path)
 			if err != nil {
-				return nil, fmt.Errorf("shell starshipConfig: %w", err)
+				return nil, fmt.Errorf("%s config path: %w", kind, err)
 			}
-			cfg.Shell.StarshipConfig = path
+			if kind == "Prompt" {
+				cfg.Prompt.Config = expanded
+			} else {
+				cfg.Kubernetes.SofkaConfig = expanded
+			}
 		}
 	}
-	if cfg.Shell != nil && cfg.Shell.SofkaConfig != "" {
-		if strings.ContainsRune(cfg.Shell.SofkaConfig, '\x00') {
-			return nil, fmt.Errorf("shell sofkaConfig contains a NUL byte")
-		}
-		if strings.HasPrefix(cfg.Shell.SofkaConfig, "~") {
-			path, err := ExpandHome(cfg.Shell.SofkaConfig)
-			if err != nil {
-				return nil, fmt.Errorf("shell sofkaConfig: %w", err)
-			}
-			cfg.Shell.SofkaConfig = path
-		}
-	}
-	if cfg.Shell != nil && cfg.Shell.Kubernetes != nil && cfg.Shell.Kubernetes.KubeconfigDirectory != "" {
-		if _, err := ExpandHome(cfg.Shell.Kubernetes.KubeconfigDirectory); err != nil {
+	if cfg.Kubernetes != nil && cfg.Kubernetes.KubeconfigDirectory != "" {
+		if _, err := ExpandHome(cfg.Kubernetes.KubeconfigDirectory); err != nil {
 			return nil, fmt.Errorf("kubeconfigDirectory: %w", err)
 		}
 	}
@@ -340,6 +343,20 @@ func loadFile(cfg *Config, path string, seen map[string]bool) error {
 				return fmt.Errorf("%s: only one Shell resource is supported", path)
 			}
 			cfg.Shell = &r.Spec
+		case "Prompt":
+			var r resource[Prompt]
+			err = strict.Decode(&r)
+			if cfg.Prompt != nil {
+				return fmt.Errorf("%s: only one Prompt resource is supported", path)
+			}
+			cfg.Prompt = &r.Spec
+		case "Kubernetes":
+			var r resource[Kubernetes]
+			err = strict.Decode(&r)
+			if cfg.Kubernetes != nil {
+				return fmt.Errorf("%s: only one Kubernetes resource is supported", path)
+			}
+			cfg.Kubernetes = &r.Spec
 		case "Vault":
 			var r resource[Vault]
 			err = strict.Decode(&r)

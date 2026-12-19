@@ -67,10 +67,10 @@ func TestKubernetesShellInit(t *testing.T) {
 		t.Fatal(err)
 	}
 	cfg := &config.Config{
-		Sources: map[string]string{"Shell": filepath.Join(dir, "config", "shell.yaml")},
-		Shell: &config.Shell{Kubernetes: &config.KubernetesShell{
+		Sources: map[string]string{"Kubernetes": filepath.Join(dir, "config", "kubernetes.yaml")},
+		Kubernetes: &config.Kubernetes{
 			KubeconfigDirectory: kube, Kuberc: "../kuberc", Editor: "nano",
-		}},
+		},
 	}
 	init := ShellInit(cfg)
 	script := init + "\n" + init + "\nprintf 'RESULT=%s|%s|%s|%s\\n' \"$KUBECONFIG\" \"$KUBERC\" \"$KUBECTL_KUBERC\" \"$KUBE_EDITOR\"\n"
@@ -86,7 +86,7 @@ func TestKubernetesShellInit(t *testing.T) {
 
 func TestKubernetesShellPreservesExistingConfigWhenDirectoryMissing(t *testing.T) {
 	t.Setenv("KUBECONFIG", "/existing/config")
-	cfg := &config.Config{Shell: &config.Shell{Kubernetes: &config.KubernetesShell{KubeconfigDirectory: filepath.Join(t.TempDir(), "missing")}}}
+	cfg := &config.Config{Kubernetes: &config.Kubernetes{KubeconfigDirectory: filepath.Join(t.TempDir(), "missing")}}
 	script := ShellInit(cfg) + "\nprintf 'RESULT=%s\\n' \"$KUBECONFIG\"\n"
 	output, err := exec.Command("bash", "--noprofile", "--norc", "-c", script).CombinedOutput()
 	if err != nil || !strings.Contains(string(output), "RESULT=/existing/config") || !strings.Contains(string(output), "directory not found") {
@@ -106,7 +106,7 @@ func TestKubernetesInteractiveCompletion(t *testing.T) {
 		}
 	}
 	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
-	cfg := &config.Config{Aliases: map[string]string{"k": "kubectl", "ks": "kubeswitch"}, Shell: &config.Shell{Kubernetes: &config.KubernetesShell{Completion: true}}}
+	cfg := &config.Config{Aliases: map[string]string{"k": "kubectl", "ks": "kubeswitch"}, Kubernetes: &config.Kubernetes{Completion: true}}
 	script := ShellInit(cfg) + "\ncomplete -p k\ncomplete -p ks\n"
 	output, err := exec.Command("bash", "--noprofile", "--norc", "-ic", script).CombinedOutput()
 	if err != nil || !strings.Contains(string(output), "__start_kubectl k") || !strings.Contains(string(output), "_kubeswitch_autocomplete ks") {
@@ -120,7 +120,7 @@ func TestStarshipInitializationFailureIsReported(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
-	script := ShellInit(&config.Config{Shell: &config.Shell{Prompt: "starship"}})
+	script := ShellInit(&config.Config{Prompt: &config.Prompt{Type: "starship"}})
 	output, err := exec.Command("bash", "--noprofile", "--norc", "-c", script).CombinedOutput()
 	if err != nil || !strings.Contains(string(output), "starship initialization failed") {
 		t.Fatalf("starship failure must be reported: %v: %s", err, output)

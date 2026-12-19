@@ -22,9 +22,9 @@ metadata: {name: one}
 spec: {gs: "git status"}
 ---
 apiVersion: config.wachter.sh/v1alpha1
-kind: Shell
-metadata: {name: shell}
-spec: {prompt: starship}
+kind: Prompt
+metadata: {name: prompt}
+spec: {type: starship}
 `)
 	write(t, dir, "two.yml", `apiVersion: config.wachter.sh/v1alpha1
 kind: Aliases
@@ -35,7 +35,7 @@ spec: {k: kubectl}
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.Aliases["gs"] != "git status" || cfg.Aliases["k"] != "kubectl" || cfg.Shell.Prompt != "starship" {
+	if cfg.Aliases["gs"] != "git status" || cfg.Aliases["k"] != "kubectl" || cfg.Prompt.Type != "starship" {
 		t.Fatalf("unexpected configuration: %#v", cfg)
 	}
 }
@@ -60,9 +60,9 @@ metadata: {name: shell}
 spec: {promt: starship}
 `, "field promt not found"},
 		{"relative kubeconfig directory", `apiVersion: config.wachter.sh/v1alpha1
-kind: Shell
-metadata: {name: shell}
-spec: {kubernetes: {kubeconfigDirectory: relative}}
+kind: Kubernetes
+metadata: {name: kubectl}
+spec: {kubeconfigDirectory: relative}
 `, "kubeconfigDirectory"},
 		{"unsafe schedule", `apiVersion: config.wachter.sh/v1alpha1
 kind: Tools

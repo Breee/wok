@@ -21,8 +21,8 @@ func TestSofkaConfigIsEditableFileReference(t *testing.T) {
 		t.Fatal(err)
 	}
 	cfg := &config.Config{
-		Sources: map[string]string{"Shell": filepath.Join(configDir, "shell.yaml")},
-		Shell:   &config.Shell{SofkaConfig: "sofka ' literal.toml"},
+		Sources:    map[string]string{"Kubernetes": filepath.Join(configDir, "kubernetes.yaml")},
+		Kubernetes: &config.Kubernetes{SofkaConfig: "sofka ' literal.toml"},
 	}
 	script := ShellInit(cfg) + "\nprintf '%s\\n' \"$SOFKA_CONFIG_DIR\"\n" + ShellInit(&config.Config{})
 	output, err := exec.Command("bash", "--noprofile", "--norc", "-c", script).CombinedOutput()
@@ -33,7 +33,7 @@ func TestSofkaConfigIsEditableFileReference(t *testing.T) {
 
 func TestMissingSofkaConfigWarnsAndLeavesExistingSetting(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "missing.toml")
-	script := "export SOFKA_CONFIG_DIR=existing\n" + ShellInit(&config.Config{Shell: &config.Shell{SofkaConfig: path}}) + "\nprintf '%s\\n' \"$SOFKA_CONFIG_DIR\"\n"
+	script := "export SOFKA_CONFIG_DIR=existing\n" + ShellInit(&config.Config{Kubernetes: &config.Kubernetes{SofkaConfig: path}}) + "\nprintf '%s\\n' \"$SOFKA_CONFIG_DIR\"\n"
 	output, err := exec.Command("bash", "--noprofile", "--norc", "-c", script).CombinedOutput()
 	if err != nil || !strings.Contains(string(output), "Sofka config not found: "+path) || !strings.HasSuffix(string(output), "existing\n") {
 		t.Fatalf("missing Sofka config: %v: %s", err, output)

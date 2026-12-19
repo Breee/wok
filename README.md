@@ -12,7 +12,7 @@ A cyberpunk kitchen for declarative workstation setup and selected
 hardware-protected secrets.
 
 The Go CLI reads independent YAML resources from `config/`: `Tools`,
-`APTPackages`, `Shell`, `Aliases`, and `Vault`, all at
+`APTPackages`, `Shell`, `Prompt`, `Kubernetes`, `Aliases`, and `Vault`, all at
 `config.wachter.sh/v1alpha1`. Application-specific
 configuration is not managed yet.
 
@@ -147,12 +147,12 @@ paths remain unchanged for compatibility. Previously built `setup` binaries
 can be rebuilt from the same source while migrating your startup line to `wok`.
 `WOK_CONFIG` takes precedence over `SETUP_CONFIG`; `--config` overrides both.
 
-The Shell resource also configures Kubernetes shell integration. It builds
+The Kubernetes resource configures Kubernetes shell integration. It builds
 `KUBECONFIG` from non-hidden regular files in `~/.kube`, excluding `.aes`
 files, in filename order. This order affects which duplicate contexts take
 precedence; review it before using kubectl. Paths containing `:` are skipped
 with a warning. A missing or empty directory leaves `KUBECONFIG` unchanged.
-`kuberc` is resolved relative to the Shell YAML, and `KUBE_EDITOR` is set
+`kuberc` is resolved relative to the Kubernetes YAML, and `KUBE_EDITOR` is set
 declaratively. Interactive Bash loads kubectl and `ks` completions when
 available. Reload shell initialization after adding or removing kubeconfigs.
 No kubeconfig contents are changed or fetched.
@@ -181,8 +181,9 @@ the old grep pipeline and cannot match every container error in a Running pod.
 
 ### Sofka views
 
-`spec.sofkaConfig: sofka/config.toml` exports `SOFKA_CONFIG_DIR` for the bundled
-[config/sofka/config.toml](config/sofka/config.toml), relative to `shell.yaml`.
+The Kubernetes resource's `spec.sofkaConfig: sofka/config.toml` exports
+`SOFKA_CONFIG_DIR` for [config/sofka/config.toml](config/sofka/config.toml),
+resolved relative to `kubernetes.yaml`.
 The configuration provides a troubleshooting workspace (`Ctrl-W`, then Tab),
 bookmarks for CrashLoopBackOff, image errors, failed and pending pods, and a
 first-container image layout. Open bookmarks from the `:` palette, or run
@@ -205,8 +206,8 @@ reloading the generated shell setup removes the function managed by it.
 
 ### Starship prompt
 
-With `spec.prompt: starship`, `spec.starshipConfig: starship.toml` makes shell
-initialization export `STARSHIP_CONFIG` as the file beside `shell.yaml`. Edit
+With `Prompt.spec.type: starship`, `Prompt.spec.config: starship.toml` makes shell
+initialization export `STARSHIP_CONFIG` as the file beside `prompt.yaml`. Edit
 [config/starship.toml](config/starship.toml) directly to customize the prompt;
 WOK never generates or overwrites it. Reload shell initialization after changing
 the path. TOML changes affect subsequent prompts. Removing the setting restores

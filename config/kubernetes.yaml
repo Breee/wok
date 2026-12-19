@@ -1,0 +1,10 @@
+apiVersion: config.wachter.sh/v1alpha1
+kind: Kubernetes
+metadata:
+  name: kubectl
+spec:
+  kubeconfigDirectory: ~/.kube
+  kuberc: ../kuberc
+  editor: nano
+  completion: true
+  sofkaConfig: sofka/config.toml

@@ -183,7 +183,7 @@ func shellPath(path string) string {
 	return quote(path)
 }
 
-func kubernetesShellInit(cfg *config.Config, kube *config.KubernetesShell) string {
+func kubernetesShellInit(cfg *config.Config, kube *config.Kubernetes) string {
 	var out strings.Builder
 	if kube.KubeconfigDirectory != "" {
 		fmt.Fprintf(&out, `__wok_kube_dir=%s
@@ -212,7 +212,7 @@ unset __wok_kube_dir __wok_kube_file __wok_kube_paths
 	if kube.Kuberc != "" {
 		path := kube.Kuberc
 		if !filepath.IsAbs(path) && path != "~" && !strings.HasPrefix(path, "~/") {
-			absolute, err := filepath.Abs(filepath.Join(filepath.Dir(cfg.Sources["Shell"]), path))
+			absolute, err := filepath.Abs(filepath.Join(filepath.Dir(cfg.Sources["Kubernetes"]), path))
 			if err != nil {
 				out.WriteString("printf 'wok: cannot resolve kuberc path\\n' >&2\n")
 				path = ""
@@ -285,11 +285,11 @@ func ShellInit(cfg *config.Config) string {
 		fmt.Fprintf(&out, "alias %s=%s\n", name, quote(cfg.Aliases[name]))
 		fmt.Fprintf(&out, "__system_setup_aliases+=(%s)\n", quote(name))
 	}
-	if cfg.Shell != nil {
-		if cfg.Shell.StarshipConfig != "" {
-			path := cfg.Shell.StarshipConfig
+	if cfg.Prompt != nil {
+		if cfg.Prompt.Config != "" {
+			path := cfg.Prompt.Config
 			if !filepath.IsAbs(path) {
-				absolute, err := filepath.Abs(filepath.Join(filepath.Dir(cfg.Sources["Shell"]), path))
+				absolute, err := filepath.Abs(filepath.Join(filepath.Dir(cfg.Sources["Prompt"]), path))
 				if err != nil {
 					out.WriteString("printf 'wok: cannot resolve Starship config path\\n' >&2\n")
 				} else {
@@ -298,23 +298,7 @@ func ShellInit(cfg *config.Config) string {
 			}
 			fmt.Fprintf(&out, "if [[ ! -f %s ]]; then printf 'wok: Starship config not found: %%s\\n' %s >&2; else export STARSHIP_CONFIG=%s; fi\n", quote(path), quote(path), quote(path))
 		}
-		if cfg.Shell.SofkaConfig != "" {
-			path := cfg.Shell.SofkaConfig
-			if !filepath.IsAbs(path) {
-				absolute, err := filepath.Abs(filepath.Join(filepath.Dir(cfg.Sources["Shell"]), path))
-				if err != nil {
-					out.WriteString("printf 'wok: cannot resolve Sofka config path\\n' >&2\n")
-					path = ""
-				} else {
-					path = absolute
-				}
-			}
-			if path != "" {
-				dir := filepath.Dir(path)
-				fmt.Fprintf(&out, "if [[ ! -f %s ]]; then printf 'wok: Sofka config not found: %%s\\n' %s >&2; else export SOFKA_CONFIG_DIR=%s; fi\n", quote(path), quote(path), quote(dir))
-			}
-		}
-		if cfg.Shell.Prompt == "starship" {
+		if cfg.Prompt.Type == "starship" {
 			out.WriteString(`if command -v starship >/dev/null 2>&1; then
   if __wok_starship_init=$(starship init bash); then
     eval "$__wok_starship_init"
@@ -327,6 +311,8 @@ else
 fi
 `)
 		}
+	}
+	if cfg.Shell != nil {
 		if cfg.Shell.Fzf {
 			out.WriteString("if command -v fzf >/dev/null 2>&1; then eval \"$(fzf --bash)\"; fi\n")
 		}
@@ -402,9 +388,25 @@ unset __system_setup_try_init __system_setup_try_binary
 __system_setup_cdr=1
 `, "__WOK_REPOS_DIRECTORY__", quote(cfg.Shell.ReposDirectory)))
 		}
-		if cfg.Shell.Kubernetes != nil {
-			out.WriteString(kubernetesShellInit(cfg, cfg.Shell.Kubernetes))
+	}
+	if cfg.Kubernetes != nil {
+		if cfg.Kubernetes.SofkaConfig != "" {
+			path := cfg.Kubernetes.SofkaConfig
+			if !filepath.IsAbs(path) {
+				absolute, err := filepath.Abs(filepath.Join(filepath.Dir(cfg.Sources["Kubernetes"]), path))
+				if err != nil {
+					out.WriteString("printf 'wok: cannot resolve Sofka config path\\n' >&2\n")
+					path = ""
+				} else {
+					path = absolute
+				}
+			}
+			if path != "" {
+				dir := filepath.Dir(path)
+				fmt.Fprintf(&out, "if [[ ! -f %s ]]; then printf 'wok: Sofka config not found: %%s\\n' %s >&2; else export SOFKA_CONFIG_DIR=%s; fi\n", quote(path), quote(path), quote(dir))
+			}
 		}
+		out.WriteString(kubernetesShellInit(cfg, cfg.Kubernetes))
 	}
 	return out.String()
 }
