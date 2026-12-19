@@ -132,6 +132,23 @@ declaratively. Interactive Bash loads kubectl and `ks` completions when
 available. Reload shell initialization after adding or removing kubeconfigs.
 No kubeconfig contents are changed or fetched.
 
+The bundled tools include Uniget's standalone `krew` executable. Bootstrap its
+kubectl plugin integration once, then install plugins such as KubeVirt's
+`virtctl` client:
+
+```bash
+krew install krew
+export PATH="${KREW_ROOT:-$HOME/.krew}/bin:$PATH"
+kubectl krew install virt
+kubectl virt version --client
+```
+
+Add the `export` line to `~/.bashrc` or `~/.zshrc` and start a new shell for a
+persistent `PATH`. Krew installs and upgrades plugins below `~/.krew`, separate
+from WOK's Uniget inventory and upgrade cron; removing `krew` from `Tools` does
+not remove those plugins. Prefer this supported flow to symlinking plugin files
+or downloading `virtctl` manually.
+
 The bundled [kuberc](kuberc) provides `getn` for nodes and the all-namespaces
 `brokenpods`, `pendingpods`, and `failedpods` aliases. `brokenpods` uses the
 server-side selector `status.phase!=Running,status.phase!=Succeeded`; it is not
