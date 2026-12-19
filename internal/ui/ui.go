@@ -6,7 +6,6 @@ import (
 	"io"
 	"os"
 
-	"charm.land/lipgloss/v2"
 	"golang.org/x/term"
 )
 
@@ -17,7 +16,7 @@ func Action(out io.Writer, action, name string) {
 		if action == "uninstall" {
 			shade = color.RGBA{R: 255, G: 110, B: 110, A: 255}
 		}
-		label = lipgloss.NewStyle().Bold(true).Foreground(shade).Render(label)
+		label = fmt.Sprintf("\x1b[1;38;2;%d;%d;%dm%s\x1b[0m", shade.R, shade.G, shade.B, label)
 	}
 	fmt.Fprintf(out, "%s %s\n", label, name)
 }

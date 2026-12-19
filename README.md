@@ -59,7 +59,7 @@ The bundled configuration uses **system** scope, matching `sudo uniget list
 --installed -o json`. WOK reads `installed_version`, not the available/latest
 version. One shared sudo runner handles system inventory, installs/removals,
 and root crontab reads/writes. It uses `sudo -n`: authenticate first with
-`sudo -v`, or press `S` in the TUI. Failed authentication is an error, never an
+`sudo -v`. Failed authentication is an error, never an
 empty inventory. Use `spec.scope: user` for explicitly user-scoped installations
 and your user crontab instead. Run WOK as your normal user, not `sudo wok`.
 

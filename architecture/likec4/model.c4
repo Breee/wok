@@ -15,7 +15,6 @@ model {
     reconciler = component 'Tool reconciler' 'Scoped Uniget JSON inventory and managed user/root cron entries through one sudo runner'
     shell = component 'Bash integration' 'Generated aliases and prompt setup'
     vault = component 'Vault commands' 'Mount lifecycle, identity setup, recipient policies, and verified migration'
-    tui = component 'Resource TUI' 'Bubble Tea and Lip Gloss; shared tables, async inspection, validated YAML editing, existing CLI actions'
   }
 
   encryptedDir = store 'Encrypted directory' 'gocryptfs ciphertext'
@@ -43,12 +42,7 @@ model {
   experiments -> experimentDirs 'creates and navigates experiments on explicit request'
 
   operator -> setup.vault 'checks, unlocks, and locks'
-  setup.tui -> setup.vault 'delegates explicit lifecycle, identity, Access and secret actions'
-  setup.tui -> setup.resources 'inspects ownership and explicitly edits validated YAML'
-  setup.tui -> setup.reconciler 'inspects installed versions and previews/applies tool and cron changes'
-  setup.tui -> setup.shell 'shows initialization for the parent shell'
   setup.cli -> setup.vault 'dispatches vault commands'
-  setup.cli -> setup.tui 'opens global resource views in interactive terminals'
   setup.vault -> gocryptfs 'initializes fresh vaults; unlocks and locks explicitly'
   gocryptfs -> encryptedDir 'reads and writes ciphertext'
   gocryptfs -> mountedVault 'exposes unlocked filesystem'
@@ -71,7 +65,7 @@ views {
   }
   view vault {
     title 'Vault runtime and encryption boundaries'
-    include operator, setup.cli, setup.tui, setup.vault,
+    include operator, setup.cli, setup.vault,
       mountedVault, encryptedDir, gocryptfs, passage, age, yubikeyPlugin, yubikey
     autoLayout LeftRight
   }
