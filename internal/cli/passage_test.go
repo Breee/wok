@@ -137,7 +137,18 @@ func TestCreatePolicyDoesNotOverwrite(t *testing.T) {
 	}
 }
 
+func requirePQAge(t *testing.T) {
+	t.Helper()
+	if _, err := exec.LookPath("age"); err != nil {
+		t.Skip("age not installed")
+	}
+	if !agePQCPolicySupported("YES") {
+		t.Skip("installed age does not support PQ enforcement")
+	}
+}
+
 func TestPassageEnvDoesNotInheritRecipientOverrides(t *testing.T) {
+	requirePQAge(t)
 	t.Setenv("PASSAGE_AGE", "/unexpected-age")
 	t.Setenv("PASSAGE_RECIPIENTS", "unexpected")
 	t.Setenv("PASSAGE_RECIPIENTS_FILE", "/unexpected")
@@ -160,6 +171,7 @@ func TestPassageEnvDoesNotInheritRecipientOverrides(t *testing.T) {
 }
 
 func TestPassagePrefersConnectedYubiKey(t *testing.T) {
+	requirePQAge(t)
 	dir := t.TempDir()
 	bin := t.TempDir()
 	identities := "# software\nAGE-SECRET-KEY-PQ-1TEST\n# first\nAGE-PLUGIN-YUBIKEY-1FIRST\n# second\nAGE-PLUGIN-YUBIKEY-1SECOND\n"
@@ -209,6 +221,7 @@ func TestPassagePrefersConnectedYubiKey(t *testing.T) {
 }
 
 func TestPQEnvironmentModesAndRecipientClassification(t *testing.T) {
+	requirePQAge(t)
 	t.Setenv("AGE_PQC_REQUIRED", "ALLOW_INSECURE")
 	t.Setenv("AGE_PQC_WARNINGS", "OFF")
 	env, err := ageEnvironmentPQC("")
@@ -273,9 +286,7 @@ func TestAgeEnvironmentRejectsUnsupportedPQEnforcement(t *testing.T) {
 }
 
 func TestAgeEnvironmentEnforcesPQForWrites(t *testing.T) {
-	if _, err := exec.LookPath("age"); err != nil {
-		t.Skip("age not installed")
-	}
+	requirePQAge(t)
 	t.Setenv("AGE_PQC_REQUIRED", "ALLOW_INSECURE")
 	t.Setenv("AGE_PQC_WARNINGS", "OFF")
 	const classicRecipient = "age1lvyvwawkr0mcnnnncaghunadrqkmuf9e6507x9y920xxpp866cnql7dp2z"
