@@ -126,14 +126,15 @@ func inspectResources(ctx context.Context, dir, view string, cfg *config.Config)
 		sort.Slice(rows, func(i, j int) bool { return rows[i].cells[0] < rows[j].cells[0] })
 		return rows, planErr
 	case "shell":
-		if cfg.Shell == nil {
-			return nil, nil
+		settings := []struct{ name, value, binary, source string }{}
+		if cfg.Prompt != nil {
+			settings = append(settings, struct{ name, value, binary, source string }{"prompt", cfg.Prompt.Type, cfg.Prompt.Type, "Prompt"})
 		}
-		settings := []struct{ name, value, binary string }{
-			{"prompt", cfg.Shell.Prompt, cfg.Shell.Prompt},
-			{"fzf", fmt.Sprint(cfg.Shell.Fzf), "fzf"},
-			{"zoxide", fmt.Sprint(cfg.Shell.Zoxide), "zoxide"},
-			{"tryDirectory", cfg.Shell.TryDirectory, "try"},
+		if cfg.Shell != nil {
+			settings = append(settings,
+				struct{ name, value, binary, source string }{"fzf", fmt.Sprint(cfg.Shell.Fzf), "fzf", "Shell"},
+				struct{ name, value, binary, source string }{"zoxide", fmt.Sprint(cfg.Shell.Zoxide), "zoxide", "Shell"},
+				struct{ name, value, binary, source string }{"tryDirectory", cfg.Shell.TryDirectory, "try", "Shell"})
 		}
 		for _, setting := range settings {
 			available := "disabled"
@@ -154,7 +155,7 @@ func inspectResources(ctx context.Context, dir, view string, cfg *config.Config)
 				}
 			}
 			rows = append(rows, resourceRow{cells: []string{setting.name, setting.value, available, "parent shell: reload"},
-				source: cfg.Sources["Shell"], detail: "WOK cannot inspect or modify its parent shell's active integrations.\nUse s for the exact initialization line. Saving is not applying."})
+				source: cfg.Sources[setting.source], detail: "WOK cannot inspect or modify its parent shell's active integrations.\nUse s for the exact initialization line. Saving is not applying."})
 		}
 	case "aliases":
 		var names []string

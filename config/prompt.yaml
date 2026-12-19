@@ -1,0 +1,7 @@
+apiVersion: config.wachter.sh/v1alpha1
+kind: Prompt
+metadata:
+  name: prompt
+spec:
+  type: starship
+  config: starship.toml
