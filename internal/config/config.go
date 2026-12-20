@@ -23,9 +23,49 @@ type Metadata struct {
 
 type Tools struct {
 	Scope string                  `yaml:"scope"`
-	Items []string                `yaml:"items"`
+	Items []Tool                  `yaml:"items"`
 	Hooks map[string]InstallHooks `yaml:"hooks,omitempty"`
 	Cron  Cron                    `yaml:"cron"`
+}
+
+type Tool struct {
+	Name  string       `yaml:"name"`
+	Hooks InstallHooks `yaml:"hooks,omitempty"`
+}
+
+func (t *Tool) UnmarshalYAML(node *yaml.Node) error {
+	if node.Kind == yaml.ScalarNode {
+		return node.Decode(&t.Name)
+	}
+	if node.Kind != yaml.MappingNode {
+		return fmt.Errorf("tool must be a name or name/hooks mapping")
+	}
+	for i := 0; i < len(node.Content); i += 2 {
+		if key := node.Content[i].Value; key != "name" && key != "hooks" {
+			return fmt.Errorf("field %s not found in tool", key)
+		}
+	}
+	type plain Tool
+	return node.Decode((*plain)(t))
+}
+
+type plainTool Tool
+
+
+func (t Tools) HooksFor(name string) InstallHooks {
+	hooks := t.Hooks[name]
+	for _, item := range t.Items {
+		if item.Name != name {
+			continue
+		}
+		if len(item.Hooks.BeforeInstall) > 0 {
+			hooks.BeforeInstall = item.Hooks.BeforeInstall
+		}
+		if len(item.Hooks.AfterInstall) > 0 {
+			hooks.AfterInstall = item.Hooks.AfterInstall
+		}
+	}
+	return hooks
 }
 
 type InstallHooks struct {
@@ -40,8 +80,12 @@ type Cron struct {
 }
 
 type APTPackages struct {
-	Packages []string                `yaml:"packages"`
+	Packages []Tool                  `yaml:"packages"`
 	Hooks    map[string]InstallHooks `yaml:"hooks,omitempty"`
+}
+
+func (p APTPackages) HooksFor(name string) InstallHooks {
+	return Tools{Items: p.Packages, Hooks: p.Hooks}.HooksFor(name)
 }
 
 func validateInstallHooks(kind string, declared map[string]bool, hooks map[string]InstallHooks) error {
@@ -152,7 +196,8 @@ func Load(dir string) (*Config, error) {
 			return nil, fmt.Errorf("Tools scope must be user or system")
 		}
 		names := map[string]bool{}
-		for _, name := range cfg.Tools.Items {
+		for _, item := range cfg.Tools.Items {
+			name := item.Name
 			if !namePattern.MatchString(name) || names[name] {
 				return nil, fmt.Errorf("invalid or duplicate tool name %q", name)
 			}
@@ -184,7 +229,8 @@ func Load(dir string) (*Config, error) {
 	}
 	if cfg.APTPackages != nil {
 		names := map[string]bool{}
-		for _, name := range cfg.APTPackages.Packages {
+		for _, item := range cfg.APTPackages.Packages {
+			name := item.Name
 			if !namePattern.MatchString(name) || names[name] {
 				return nil, fmt.Errorf("invalid or duplicate APT package name %q", name)
 			}
