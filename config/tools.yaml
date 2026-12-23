@@ -3,6 +3,10 @@ kind: Tools
 metadata:
   name: workstation
 spec:
+  scope: system
+  cron:
+    enabled: true
+    upgrade: "30 0 * * *"
   items:
     - age
     - agentsync
