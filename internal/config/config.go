@@ -51,7 +51,6 @@ func (t *Tool) UnmarshalYAML(node *yaml.Node) error {
 
 type plainTool Tool
 
-
 func (t Tools) HooksFor(name string) InstallHooks {
 	hooks := t.Hooks[name]
 	for _, item := range t.Items {

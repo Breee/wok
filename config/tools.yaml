@@ -97,6 +97,7 @@ spec:
     - yq
     - zoxide
     - uidmap
+    - llmfit
   hooks:
     docker:
       afterInstall:
