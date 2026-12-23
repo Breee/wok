@@ -163,7 +163,8 @@ func changes(cfg *config.Config, state State, have map[string]bool) ([]Change, e
 		if state.Scope != "" && state.Scope != cfg.Tools.Scope && len(state.Tools) > 0 {
 			return nil, fmt.Errorf("cannot change Tools scope while managed tools remain; remove them first")
 		}
-		for _, name := range cfg.Tools.Items {
+		for _, item := range cfg.Tools.Items {
+			name := item.Name
 			desired[name] = true
 		}
 	}
@@ -207,10 +208,10 @@ func changes(cfg *config.Config, state State, have map[string]bool) ([]Change, e
 
 func installHooks(cfg *config.Config, kind, name string) config.InstallHooks {
 	if kind == "tool" && cfg.Tools != nil {
-		return cfg.Tools.Hooks[name]
+		return cfg.Tools.HooksFor(name)
 	}
 	if kind == "APT package" && cfg.APTPackages != nil {
-		return cfg.APTPackages.Hooks[name]
+		return cfg.APTPackages.HooksFor(name)
 	}
 	return config.InstallHooks{}
 }
@@ -245,7 +246,8 @@ func aptChanges(cfg *config.Config, state State, installed map[string]bool) []Ch
 	var result []Change
 	desired := map[string]bool{}
 	if cfg.APTPackages != nil {
-		for _, name := range cfg.APTPackages.Packages {
+		for _, item := range cfg.APTPackages.Packages {
+			name := item.Name
 			desired[name] = true
 		}
 	}

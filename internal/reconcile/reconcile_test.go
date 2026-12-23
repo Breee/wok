@@ -74,7 +74,7 @@ func TestSystemScopeUsesPrivilegedInventoryAndRootCrontab(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cfg := &config.Config{Tools: &config.Tools{Scope: "system", Items: []string{"existing"},
+	cfg := &config.Config{Tools: &config.Tools{Scope: "system", Items: []config.Tool{{Name: "existing"}},
 		Cron: config.Cron{Enabled: true, Upgrade: "30 0 * * *"}}}
 	plan, err := manager.Plan(cfg)
 	if err != nil || len(plan) != 2 || plan[0].Action != "adopt" {
@@ -131,7 +131,7 @@ func TestAPTPackagesAreAdoptedAndForgottenWithoutRemoval(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cfg := &config.Config{APTPackages: &config.APTPackages{Packages: []string{"alpha", "gamma"}}}
+	cfg := &config.Config{APTPackages: &config.APTPackages{Packages: []config.Tool{{Name: "alpha"}, {Name: "gamma"}}}}
 	state := State{APTPackages: []string{"beta"}}
 	if err := manager.writeState(state); err != nil {
 		t.Fatal(err)
@@ -209,10 +209,10 @@ esac
 		return "hook-probe '" + phase + " " + value + "'"
 	}
 	cfg := &config.Config{
-		Tools: &config.Tools{Scope: "system", Items: []string{"tool"}, Hooks: map[string]config.InstallHooks{
+		Tools: &config.Tools{Scope: "system", Items: []config.Tool{{Name: "tool"}}, Hooks: map[string]config.InstallHooks{
 			"tool": {BeforeInstall: []string{hook("tool-before", "one")}, AfterInstall: []string{hook("tool-after", "two")}},
 		}},
-		APTPackages: &config.APTPackages{Packages: []string{"package"}, Hooks: map[string]config.InstallHooks{
+		APTPackages: &config.APTPackages{Packages: []config.Tool{{Name: "package"}}, Hooks: map[string]config.InstallHooks{
 			"package": {BeforeInstall: []string{hook("apt-before", "one")}, AfterInstall: []string{hook("apt-after", "two")}},
 		}},
 	}
@@ -302,7 +302,7 @@ func TestAPTHooksResumeAfterFailure(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cfg := &config.Config{APTPackages: &config.APTPackages{Packages: []string{"package"}, Hooks: map[string]config.InstallHooks{
+	cfg := &config.Config{APTPackages: &config.APTPackages{Packages: []config.Tool{{Name: "package"}}, Hooks: map[string]config.InstallHooks{
 		"package": {BeforeInstall: []string{"hook-probe before"}, AfterInstall: []string{"exit 23", "hook-probe after"}},
 	}}}
 	if err := manager.Apply(cfg); err == nil || !strings.Contains(err.Error(), "afterInstall for APT package package") {
@@ -339,7 +339,7 @@ func TestChangesForgetsUndeclaredPendingInstalls(t *testing.T) {
 }
 
 func TestChangesReconcilesOnlyManagedTools(t *testing.T) {
-	cfg := &config.Config{Tools: &config.Tools{Scope: "user", Items: []string{"installed", "missing"}}}
+	cfg := &config.Config{Tools: &config.Tools{Scope: "user", Items: []config.Tool{{Name: "installed"}, {Name: "missing"}}}}
 	state := State{Scope: "user", Tools: []string{"removed", "missing"}}
 	got, err := changes(cfg, state, map[string]bool{"installed": true, "removed": true, "unmanaged": true})
 	if err != nil {
@@ -432,7 +432,7 @@ func TestApplyReconcilesAndRepairsDrift(t *testing.T) {
 		t.Fatal(err)
 	}
 	cfg := &config.Config{Tools: &config.Tools{
-		Scope: "user", Items: []string{"alpha", "preinstalled"},
+		Scope: "user", Items: []config.Tool{{Name: "alpha"}, {Name: "preinstalled"}},
 		Cron: config.Cron{Enabled: true, Upgrade: "30 0 * * *"},
 	}}
 	if err := manager.Apply(cfg); err != nil {
@@ -442,7 +442,7 @@ func TestApplyReconcilesAndRepairsDrift(t *testing.T) {
 	if err != nil || len(plan) != 0 {
 		t.Fatalf("second apply should be a no-op: %#v, %v", plan, err)
 	}
-	cfg.Tools.Items = []string{"beta"}
+	cfg.Tools.Items = []config.Tool{{Name: "beta"}}
 	cfg.Tools.Cron.Enabled = false
 	if err := manager.Apply(cfg); err != nil {
 		t.Fatal(err)
