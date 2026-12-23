@@ -136,6 +136,42 @@ spec:
 	}
 }
 
+func TestInlineInstallHooksAndLiteralBlocks(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, "config.yaml", `apiVersion: config.wachter.sh/v1alpha1
+kind: Tools
+metadata: {name: tools}
+spec:
+  scope: system
+  items:
+    - plain
+    - name: tool
+      hooks:
+        beforeInstall:
+          - |
+            printf before
+            printf again
+        afterInstall: [printf after]
+---
+apiVersion: config.wachter.sh/v1alpha1
+kind: APTPackages
+metadata: {name: system}
+spec:
+  packages:
+    - name: package
+      hooks:
+        afterInstall: [printf package]
+`)
+	cfg, err := Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Tools.Items[0].Name != "plain" || cfg.Tools.HooksFor("tool").BeforeInstall[0] != "printf before\nprintf again\n" || cfg.Tools.HooksFor("tool").AfterInstall[0] != "printf after" || cfg.APTPackages.HooksFor("package").AfterInstall[0] != "printf package" {
+		t.Fatalf("inline hooks: %#v", cfg)
+	}
+
+}
+
 func TestAPTPackagesResource(t *testing.T) {
 	dir := t.TempDir()
 	write(t, dir, "packages.yaml", `apiVersion: config.wachter.sh/v1alpha1

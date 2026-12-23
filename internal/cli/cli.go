@@ -36,6 +36,7 @@ func New() *cobra.Command {
 	}
 	root.Args = cobra.NoArgs
 	root.AddCommand(editCommand(func() string { return settings.GetString("config") }))
+	root.AddCommand(addCommand(func() string { return settings.GetString("config") }))
 	root.AddCommand(&cobra.Command{
 		Use: "status", Short: "Show workstation configuration and vault status", Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {

@@ -15,7 +15,7 @@ func TestSecretsAreNamespacedUnderVault(t *testing.T) {
 	root := New()
 	for _, command := range root.Commands() {
 		switch command.Name() {
-		case "add", "show", "migrate", "ls":
+		case "show", "migrate", "ls":
 			t.Fatalf("secret command %q must not be at the top level", command.Name())
 		}
 	}

@@ -246,17 +246,23 @@ func appendItem(data []byte, field string, item config.Tool) ([]byte, error) {
 			}
 		}
 	}
-	var encoded yaml.Node
+	var encoded *yaml.Node
 	if len(item.Hooks.BeforeInstall) == 0 && len(item.Hooks.AfterInstall) == 0 {
-		encoded = yaml.Node{Kind: yaml.ScalarNode, Value: item.Name}
+		encoded = &yaml.Node{Kind: yaml.ScalarNode, Value: item.Name}
 	} else {
 		type plainTool config.Tool
+		encoded = &yaml.Node{}
 		if err := encoded.Encode(plainTool(item)); err != nil {
 			return nil, err
 		}
+		if encoded.Kind == yaml.DocumentNode && len(encoded.Content) == 1 {
+			encoded = encoded.Content[0]
+		}
+		setLiteralBlocks(encoded)
 	}
-	setLiteralBlocks(&encoded)
-	items.Content = append(items.Content, encoded.Content[0])
+	// Force block style so the appended entry is not squeezed into a flow list.
+	items.Style &^= yaml.FlowStyle
+	items.Content = append(items.Content, encoded)
 	var output bytes.Buffer
 	encoder := yaml.NewEncoder(&output)
 	encoder.SetIndent(2)
