@@ -21,18 +21,23 @@ configuration is not managed yet.
 
 ## Get started
 
-Requires Linux and, for tool reconciliation, Uniget and `crontab`. Download the
-archive for your architecture from the latest release and verify its checksum:
+Requires Linux and, for tool reconciliation, Uniget and `crontab`. The commands
+below download the latest release for your architecture, verify its checksum,
+and install the binary:
 
 ```bash
-version=v0.1.0
+version=$(curl -fsSL https://api.github.com/repos/Breee/wok/releases/latest | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p')
 arch=amd64  # or arm64
-curl -fLO "https://github.com/Breee/wok/releases/download/${version}/wok_${version}_linux_${arch}.tar.gz"
-curl -fLO "https://github.com/Breee/wok/releases/download/${version}/SHA256SUMS"
-grep "wok_${version}_linux_${arch}.tar.gz" SHA256SUMS | sha256sum -c -
-tar -xzf "wok_${version}_linux_${arch}.tar.gz"
+base="https://github.com/Breee/wok/releases/download/${version}"
+archive="wok_${version}_linux-${arch}.tar.gz"
+curl -fLO "${base}/${archive}"
+curl -fLO "${base}/SHA256SUMS"
+grep " dist/${archive}$" SHA256SUMS | sed "s| dist/| |" | sha256sum -c -
+tar -xzf "${archive}"
 sudo install -m 0755 wok /usr/local/bin/wok
 ```
+
+To pin a specific release, set `version` yourself, for example `version=v0.1.0`.
 
 The archive also contains example configuration under `config/`. Copy it to a
 writable directory before customizing it. A Vault resource is optional: copy
