@@ -43,11 +43,32 @@ func unlockedVault(cfg *config.Config) (string, error) {
 	return mount, nil
 }
 
+// stripRootConfig removes leading root --config flags, which cobra leaves in
+// args when flag parsing is disabled, and applies them to the root flag.
+func stripRootConfig(cmd *cobra.Command, args []string) []string {
+	for len(args) > 0 {
+		var val string
+		n := 0
+		switch {
+		case args[0] == "--config" && len(args) > 1:
+			val, n = args[1], 2
+		case strings.HasPrefix(args[0], "--config="):
+			val, n = strings.TrimPrefix(args[0], "--config="), 1
+		default:
+			return args
+		}
+		_ = cmd.Root().PersistentFlags().Set("config", val)
+		args = args[n:]
+	}
+	return args
+}
+
 func vaultPassageCommand(load func() (*config.Config, error)) *cobra.Command {
 	return &cobra.Command{
 		Use: "passage [args...]", Short: "Run Passage inside the unlocked vault",
 		DisableFlagParsing: true,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			args = stripRootConfig(cmd, args)
 			cfg, err := load()
 			if err != nil {
 				return err
