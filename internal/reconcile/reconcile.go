@@ -37,6 +37,10 @@ type Manager struct {
 	State string
 	ID    string
 	ctx   context.Context
+
+	// Swap inputs; empty values use /proc/swaps, /etc/fstab and /proc/meminfo.
+	procSwaps, fstabPath, meminfo string
+	run                           func(ctx context.Context, name string, args ...string) error
 }
 
 func New(dir string) (*Manager, error) {
@@ -351,7 +355,11 @@ func (m *Manager) Plan(cfg *config.Config) ([]Change, error) {
 	if before != after {
 		changes = append(changes, Change{"update", "managed Uniget cron entries"})
 	}
-	return changes, nil
+	swapChanges, err := m.swapChanges(cfg.Swap)
+	if err != nil {
+		return nil, err
+	}
+	return append(changes, swapChanges...), nil
 }
 
 func (m *Manager) context() context.Context {
@@ -492,10 +500,20 @@ func (m *Manager) Apply(cfg *config.Config) error {
 			return fmt.Errorf("write crontab: %w", err)
 		}
 	}
+	if err := m.applySwap(cfg.Swap); err != nil {
+		return err
+	}
 	remaining, err := m.Plan(cfg)
 	if err != nil {
 		return fmt.Errorf("verify applied state: %w", err)
 	}
+	var open []Change
+	for _, c := range remaining {
+		if c.Action != "note" {
+			open = append(open, c)
+		}
+	}
+	remaining = open
 	if len(remaining) != 0 {
 		return fmt.Errorf("apply verification: %d changes remain; review plan", len(remaining))
 	}

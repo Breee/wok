@@ -110,6 +110,17 @@ type Shell struct {
 	ReposDirectory string `yaml:"reposDirectory"`
 }
 
+// Swap declares whether the listed swap files are active. Enabled is a
+// pointer so that omitting it is an error rather than an implicit false.
+type Swap struct {
+	Enabled   *bool    `yaml:"enabled"`
+	Fstab     *bool    `yaml:"fstab"`
+	SwapFiles []string `yaml:"swapFiles"`
+}
+
+// ManageFstab reports whether /etc/fstab entries are managed (default true).
+func (s Swap) ManageFstab() bool { return s.Fstab == nil || *s.Fstab }
+
 type Prompt struct {
 	Type   string `yaml:"type"`
 	Config string `yaml:"config"`
@@ -150,6 +161,7 @@ type Config struct {
 	Prompt       *Prompt
 	Kubernetes   *Kubernetes
 	Vault        *Vault
+	Swap         *Swap
 	Aliases      map[string]string
 	Sources      map[string]string
 	AliasSources map[string]string
@@ -284,6 +296,21 @@ func Load(dir string) (*Config, error) {
 		}
 		cfg.Shell.ReposDirectory = path
 	}
+	if cfg.Swap != nil {
+		if cfg.Swap.Enabled == nil {
+			return nil, fmt.Errorf("Swap enabled must be set explicitly to true or false")
+		}
+		if !*cfg.Swap.Enabled && len(cfg.Swap.SwapFiles) == 0 {
+			return nil, fmt.Errorf("Swap swapFiles must list at least one absolute path when enabled is false")
+		}
+		seenSwap := map[string]bool{}
+		for _, path := range cfg.Swap.SwapFiles {
+			if !filepath.IsAbs(path) || filepath.Clean(path) != path || strings.ContainsAny(path, " \t\r\n\x00#") || seenSwap[path] {
+				return nil, fmt.Errorf("invalid or duplicate Swap swapFiles path %q (must be clean, absolute, without whitespace)", path)
+			}
+			seenSwap[path] = true
+		}
+	}
 	if cfg.Vault != nil && (cfg.Vault.EncryptedDir == "" || cfg.Vault.MountDir == "") {
 		return nil, fmt.Errorf("vault encryptedDir and mountDir are required")
 	}
@@ -409,6 +436,13 @@ func loadFile(cfg *Config, path string, seen map[string]bool) error {
 				return fmt.Errorf("%s: only one Vault resource is supported", path)
 			}
 			cfg.Vault = &r.Spec
+		case "Swap":
+			var r resource[Swap]
+			err = strict.Decode(&r)
+			if cfg.Swap != nil {
+				return fmt.Errorf("%s: only one Swap resource is supported", path)
+			}
+			cfg.Swap = &r.Spec
 		case "Aliases":
 			var r resource[map[string]string]
 			err = strict.Decode(&r)

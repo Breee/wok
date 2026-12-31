@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/Breee/wok/internal/config"
 )
@@ -158,69 +159,47 @@ func TestVaultUnlockRefusesNonemptyMount(t *testing.T) {
 	}
 }
 
-func TestTryShellIntegrationReloadAndRemoval(t *testing.T) {
+func TestTryShellFunctionCreatesAndEntersDirectory(t *testing.T) {
 	bash, err := exec.LookPath("bash")
 	if err != nil {
 		t.Fatal(err)
 	}
-	dir := t.TempDir()
-	log := filepath.Join(dir, "args")
-	binary := filepath.Join(dir, "try")
-	if err := os.WriteFile(binary, []byte(`#!/bin/sh
-printf '%s\n' "$2" >> "$TRY_TEST_LOG"
-printf '%s\n' 'try() { printf "%s\n" "try-ready"; }'
-`), 0700); err != nil {
+	root := t.TempDir()
+	home := filepath.Join(root, "home")
+	tries := filepath.Join(home, "tries ' $x")
+	cfgDir := filepath.Join(root, "config")
+	if err := os.MkdirAll(cfgDir, 0700); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("PATH", dir)
-	t.Setenv("TRY_TEST_LOG", log)
-	directory := filepath.Join(dir, "space ' literal $HOME")
-	init := ShellInit(&config.Config{Shell: &config.Shell{TryDirectory: directory}})
-	script := init + "\n" + init + "\ntry\n" + ShellInit(&config.Config{}) +
+	data := "apiVersion: config.wachter.sh/v1alpha1\nkind: Shell\nmetadata: {name: test}\nspec:\n  tryDirectory: " + fmt.Sprintf("%q", tries) + "\n"
+	if err := os.WriteFile(filepath.Join(cfgDir, "shell.yaml"), []byte(data), 0600); err != nil {
+		t.Fatal(err)
+	}
+	binary := filepath.Join(root, "wok")
+	build := exec.Command("go", "build", "-o", binary, "github.com/Breee/wok")
+	if out, err := build.CombinedOutput(); err != nil {
+		t.Fatalf("build: %v: %s", err, out)
+	}
+	init := ShellInitWith(&config.Config{Shell: &config.Shell{TryDirectory: tries}}, binary, cfgDir)
+	script := init + "\ntry Foo Bar </dev/null || exit 1\npwd\n" + ShellInit(&config.Config{}) +
 		"\nif declare -F try; then exit 1; fi\n"
-	output, err := exec.Command(bash, "--noprofile", "--norc", "-c", script).CombinedOutput()
-	if err != nil || !strings.Contains(string(output), "try-ready") {
-		t.Fatalf("try integration failed: %v: %s", err, output)
+	cmd := exec.Command(bash, "--noprofile", "--norc", "-c", script)
+	cmd.Env = append(os.Environ(), "HOME="+home)
+	output, err := cmd.CombinedOutput()
+	want := filepath.Join(tries, time.Now().Format("2006-01-02")+"-foo-bar")
+	if err != nil || strings.TrimSpace(string(output)) != want {
+		t.Fatalf("try function: %v: %s (want %s)", err, output, want)
 	}
-	args, err := os.ReadFile(log)
-	if err != nil || string(args) != directory+"\n"+directory+"\n" {
-		t.Fatalf("try arguments were not passed literally: %q, %v", args, err)
+	if info, err := os.Stat(want); err != nil || !info.IsDir() {
+		t.Fatal(err)
 	}
 }
 
-func TestTryShellIntegrationReportsMissingBinary(t *testing.T) {
-	bash, err := exec.LookPath("bash")
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Setenv("PATH", t.TempDir())
-	t.Setenv("HOME", t.TempDir())
-	script := ShellInit(&config.Config{Shell: &config.Shell{TryDirectory: "/tmp/tries"}})
-	output, err := exec.Command(bash, "--noprofile", "--norc", "-c", script).CombinedOutput()
-	if err != nil || !strings.Contains(string(output), "try is configured but not installed") {
-		t.Fatalf("missing try must be reported: %v: %s", err, output)
-	}
-}
-
-func TestTryShellIntegrationFindsLocalBinary(t *testing.T) {
-	bash, err := exec.LookPath("bash")
-	if err != nil {
-		t.Fatal(err)
-	}
-	home := t.TempDir()
-	bin := filepath.Join(home, ".local", "bin")
-	if err := os.MkdirAll(bin, 0700); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(bin, "try"), []byte("#!/bin/sh\nprintf '%s\\n' 'try() { printf local-try; }'\n"), 0700); err != nil {
-		t.Fatal(err)
-	}
-	t.Setenv("PATH", t.TempDir())
-	t.Setenv("HOME", home)
-	script := ShellInit(&config.Config{Shell: &config.Shell{TryDirectory: "/tmp/tries"}}) + "\ntry\n"
-	output, err := exec.Command(bash, "--noprofile", "--norc", "-c", script).CombinedOutput()
-	if err != nil || string(output) != "local-try" {
-		t.Fatalf("local try initialization: %v: %s", err, output)
+func TestTryShellFunctionAbsentWithoutDirectory(t *testing.T) {
+	for _, cfg := range []*config.Config{{}, {Shell: &config.Shell{}}} {
+		if script := ShellInit(cfg); strings.Contains(script, "try()") {
+			t.Fatalf("unexpected try function: %s", script)
+		}
 	}
 }
 

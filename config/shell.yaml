@@ -5,5 +5,5 @@ metadata:
 spec:
   fzf: true
   zoxide: true
-  tryDirectory: ~/src/tries
+  tryDirectory: ~/.local/share/wok/tries
   reposDirectory: ~/repos

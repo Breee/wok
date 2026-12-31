@@ -234,3 +234,32 @@ spec:
 		})
 	}
 }
+
+func TestSwapResourceValidation(t *testing.T) {
+	load := func(spec string) (*Config, error) {
+		dir := t.TempDir()
+		data := "apiVersion: config.wachter.sh/v1alpha1\nkind: Swap\nmetadata: {name: swap}\nspec:\n" + spec
+		if err := os.WriteFile(filepath.Join(dir, "swap.yaml"), []byte(data), 0600); err != nil {
+			t.Fatal(err)
+		}
+		return Load(dir)
+	}
+	cfg, err := load("  enabled: false\n  swapFiles: [/swap.img]\n")
+	if err != nil || cfg.Swap == nil || *cfg.Swap.Enabled || !cfg.Swap.ManageFstab() || cfg.Sources["Swap"] == "" {
+		t.Fatalf("%+v %v", cfg, err)
+	}
+	if _, err := load("  enabled: true\n"); err != nil {
+		t.Fatalf("enabled without files should load: %v", err)
+	}
+	for _, spec := range []string{
+		"  swapFiles: [/swap.img]\n",
+		"  enabled: false\n",
+		"  enabled: false\n  swapFiles: [swap.img]\n",
+		"  enabled: false\n  swapFiles: [/a, /a]\n",
+		"  enabled: false\n  swapFiles: [/a]\n  bogus: 1\n",
+	} {
+		if _, err := load(spec); err == nil {
+			t.Errorf("expected error for %q", spec)
+		}
+	}
+}

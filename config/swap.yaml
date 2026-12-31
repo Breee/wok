@@ -1,0 +1,11 @@
+apiVersion: config.wachter.sh/v1alpha1
+kind: Swap
+metadata:
+  name: swap
+spec:
+  # false: swapoff the listed files and comment them out of /etc/fstab.
+  # true: restore wok-commented fstab entries and swapon.
+  enabled: false
+  fstab: true
+  swapFiles:
+    - /swap.img

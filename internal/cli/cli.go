@@ -36,6 +36,7 @@ func New() *cobra.Command {
 	}
 	root.Args = cobra.NoArgs
 	root.AddCommand(editCommand(func() string { return settings.GetString("config") }))
+	root.AddCommand(tryCommand(func() string { return settings.GetString("config") }))
 	root.AddCommand(addCommand(func() string { return settings.GetString("config") }))
 	root.AddCommand(&cobra.Command{
 		Use: "status", Short: "Show workstation configuration and vault status", Args: cobra.NoArgs,
@@ -113,6 +114,9 @@ func New() *cobra.Command {
 				for _, change := range changes {
 					ui.Action(cmd.OutOrStdout(), change.Action, change.Name)
 				}
+				if reconcile.NeedsSudo(changes) {
+					fmt.Fprintln(cmd.OutOrStdout(), "Swap changes need root: run sudo -v before wok apply.")
+				}
 				fmt.Fprintln(cmd.OutOrStdout(), "Shell resources take effect when shell integration is reloaded.")
 				return nil
 			},
@@ -130,16 +134,16 @@ func New() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			script := ShellInit(cfg)
+			binary, err := os.Executable()
+			if err != nil {
+				return err
+			}
+			dir, err := filepath.Abs(settings.GetString("config"))
+			if err != nil {
+				return err
+			}
+			script := ShellInitWith(cfg, binary, dir)
 			if cfg.Vault != nil && (cfg.Vault.UnlockOnShellInit || (cfg.Vault.Passage != nil && cfg.Vault.Passage.ShellIntegration)) {
-				binary, err := os.Executable()
-				if err != nil {
-					return err
-				}
-				dir, err := filepath.Abs(settings.GetString("config"))
-				if err != nil {
-					return err
-				}
 				if cfg.Vault.Passage != nil && cfg.Vault.Passage.ShellIntegration {
 					script += passageShellInit(binary, dir)
 				}
@@ -263,7 +267,9 @@ fi
 	return out.String()
 }
 
-func ShellInit(cfg *config.Config) string {
+func ShellInit(cfg *config.Config) string { return ShellInitWith(cfg, "wok", "") }
+
+func ShellInitWith(cfg *config.Config, binary, configDir string) string {
 	var out strings.Builder
 	out.WriteString("if declare -p __system_setup_aliases >/dev/null 2>&1; then\n")
 	out.WriteString("  for __system_setup_alias in \"${__system_setup_aliases[@]}\"; do unalias \"$__system_setup_alias\" 2>/dev/null || :; done\nfi\n")
@@ -315,24 +321,17 @@ fi
 			out.WriteString("if command -v zoxide >/dev/null 2>&1; then eval \"$(zoxide init bash)\"; fi\n")
 		}
 		if cfg.Shell.TryDirectory != "" {
-			fmt.Fprintf(&out, `if __system_setup_try_binary=$(type -P try); then
-  :
-elif [[ -x "$HOME/.local/bin/try" ]]; then
-  __system_setup_try_binary="$HOME/.local/bin/try"
-else
-  __system_setup_try_binary=
-  printf 'wok: try is configured but not installed; install jtnovellis/try yourself\n' >&2
-fi
-if [[ -n "$__system_setup_try_binary" ]]; then
-  if __system_setup_try_init=$("$__system_setup_try_binary" init %s); then
-    eval "$__system_setup_try_init"
-    __system_setup_try=1
-  else
-    printf 'wok: try initialization failed\n' >&2
-  fi
-fi
-unset __system_setup_try_init __system_setup_try_binary
-`, quote(cfg.Shell.TryDirectory))
+			args := quote(binary)
+			if configDir != "" {
+				args += " --config " + quote(configDir)
+			}
+			fmt.Fprintf(&out, `try() {
+  local __wok_try_path
+  __wok_try_path=$(%s try "$@") || return
+  [ -n "$__wok_try_path" ] && cd -- "$__wok_try_path"
+}
+__system_setup_try=1
+`, args)
 		}
 		if cfg.Shell.ReposDirectory != "" {
 			out.WriteString(strings.ReplaceAll(`cdr() {
