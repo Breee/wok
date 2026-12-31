@@ -44,7 +44,7 @@ func tryCommand(dir func() string) *cobra.Command {
 				return err
 			}
 			ranked := try.Rank(entries, query, now)
-			interactive := term.IsTerminal(int(os.Stdin.Fd())) && term.IsTerminal(int(os.Stdout.Fd()))
+			interactive := term.IsTerminal(int(os.Stdin.Fd())) && term.IsTerminal(int(os.Stderr.Fd()))
 			if !interactive {
 				if len(ranked) > 0 && query != "" {
 					_, err := fmt.Fprintln(cmd.OutOrStdout(), ranked[0].Path)

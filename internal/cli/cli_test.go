@@ -193,6 +193,24 @@ func TestTryShellFunctionCreatesAndEntersDirectory(t *testing.T) {
 	if info, err := os.Stat(want); err != nil || !info.IsDir() {
 		t.Fatal(err)
 	}
+	// Interactive: stdout is captured by the function but stderr is a terminal,
+	// so the picker must run and the shell must cd into the created directory.
+	scriptBin, err := exec.LookPath("script")
+	if err != nil {
+		t.Skip("script not available for pty test")
+	}
+	inner := filepath.Join(root, "inner.sh")
+	body := init + "\ntry pickme\nprintf 'PWD=%s\\n' \"$PWD\"\n"
+	if err := os.WriteFile(inner, []byte(body), 0600); err != nil {
+		t.Fatal(err)
+	}
+	pty := exec.Command("sh", "-c", "(sleep 1; printf 'x\\r'; sleep 1) | "+scriptBin+" -qec \""+bash+" --noprofile --norc "+inner+"\" /dev/null")
+	pty.Env = append(os.Environ(), "HOME="+home)
+	out2, _ := pty.CombinedOutput()
+	wantPick := "PWD=" + filepath.Join(tries, time.Now().Format("2006-01-02")+"-pickmex")
+	if !strings.Contains(string(out2), wantPick) {
+		t.Fatalf("interactive try did not cd: %s", out2)
+	}
 }
 
 func TestTryShellFunctionAbsentWithoutDirectory(t *testing.T) {
