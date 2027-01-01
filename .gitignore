@@ -5,3 +5,5 @@
 /public/
 /resources/
 .hugo_build.lock
+/docs/public/
+/docs/resources/
